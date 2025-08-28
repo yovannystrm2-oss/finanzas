@@ -1,0 +1,105 @@
+/* Responsive Design */
+@media (max-width: 340px) {
+    .app-header h1 {
+        font-size: 1.2rem;
+    }
+    
+    .stat-number {
+        font-size: 1.1rem;
+    }
+    
+    .btn {
+        padding: 14px;
+        font-size: 0.9rem;
+    }
+    
+    .nav-item {
+        padding: 6px 8px;
+        font-size: 0.7rem;
+    }
+    
+    .nav-item i {
+        font-size: 1rem;
+    }
+}
+
+@media (min-width: 768px) {
+    .app-container {
+        max-width: 400px;
+        margin: 0 auto;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        min-height: 100vh;
+    }
+}
+
+/* Mejoras de accesibilidad */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Orientación landscape */
+@media (max-height: 500px) and (orientation: landscape) {
+    .main-content {
+        padding: 60px 15px 60px 15px;
+    }
+    
+    .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .transaction-list {
+        max-height: 30vh;
+    }
+}
+
+/* Dispositivos muy pequeños */
+@media (max-width: 280px) {
+    .app-header {
+        padding: 10px 15px;
+    }
+    
+    .app-header h1 {
+        font-size: 1.1rem;
+    }
+    
+    .card {
+        padding: 15px;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+}
+
+/* High DPI displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .card {
+        border-width: 0.5px;
+    }
+    
+    .transaction-item {
+        border-width: 0.5px;
+    }
+}
+
+/* Modo oscuro preferido del sistema */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text-color: #ecf0f1;
+        --bg-color: #1a1a1a;
+        --card-bg: #2d2d2d;
+        --border-color: #444;
+    }
+}
+
+/* Mejoras para iOS */
+@supports (-webkit-touch-callout: none) {
+    .transaction-list {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+}
