@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mis Finanzas Móvil - Soles</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/responsive.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3498db">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <style>
+        /* Estilos para el gráfico circular */
+        .chart-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .pie-chart {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: #f0f0f0;
+            margin: 0 auto 30px auto;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .pie-sector {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 50% 100%);
+            transform: rotate(var(--offset));
+        }
+
+        .pie-slice {
+            width: 100%;
+            height: 100%;
+            background: var(--color);
+            clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 50% 100%);
+            transform: rotate(var(--grados));
+        }
+
+        .pie-center {
+            position: absolute;
+            width: 60%;
+            height: 60%;
+            background: var(--card-bg);
+            border-radius: 50%;
+            top: 20%;
+            left: 20%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--text-color);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Leyenda del gráfico */
+        .chart-legend {
+            margin-top: 25px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin: 10px 0;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .legend-label {
+            flex: 2;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .legend-value {
+            flex: 1;
+            text-align: right;
+            color: var(--danger-color);
+            font-weight: bold;
+            margin: 0 12px;
+            font-size: 0.9rem;
+        }
+
+        .legend-percent {
+            flex: 1;
+            text-align: right;
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive para el gráfico */
+        @media (max-width: 340px) {
+            .pie-chart {
+                width: 150px;
+                height: 150px;
+            }
+            
+            .legend-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            
+            .legend-value, .legend-percent {
+                text-align: left;
+                margin: 0;
+            }
+            
+            .legend-color {
+                margin-right: 0;
+                margin-bottom: 5px;
+            }
+        }
+
+        /* Mejoras para modo oscuro */
+        .dark-mode .pie-center {
+            background: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        .dark-mode .legend-item {
+            background: var(--card-bg);
+            border-color: var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1><i class="fas fa-wallet"></i> Finanzas Móvil</h1>
+            <button class="theme-switch" onclick="app.toggleTheme()">
+                <i class="fas fa-moon"></i>
+            </button>
+        </header>
+
+        <div class="main-content">
+            <!-- Página de Resumen -->
+            <div class="page active" id="page-resumen">
+                <div class="card">
+                    <h2><i class="fas fa-chart-line"></i> Resumen</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <i class="fas fa-piggy-bank"></i>
+                            <div class="stat-label">Balance</div>
+                            <div class="stat-number" id="balance">S/ 0.00</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-arrow-up"></i>
+                            <div class="stat-label">Ingresos</div>
+                            <div class="stat-number positive" id="total-ingresos">S/ 0.00</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-arrow-down"></i>
+                            <div class="stat-label">Gastos</div>
+                            <div class="stat-number negative" id="total-gastos">S/ 0.00</div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-bullseye"></i>
+                            <div class="stat-label">Meta</div>
+                            <div class="stat-number neutral" id="meta-ahorro">S/ 0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="actions-grid">
+                        <button class="btn btn-success" onclick="app.mostrarModal('ingreso')">
+                            <i class="fas fa-plus"></i> Ingreso
+                        </button>
+                        <button class="btn btn-danger" onclick="app.mostrarModal('gasto')">
+                            <i class="fas fa-minus"></i> Gasto
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-history"></i> Últimas Transacciones</h2>
+                    <div class="transaction-list" id="transaction-list">
+                        <div class="empty-state">
+                            <i class="fas fa-receipt"></i>
+                            <p>No hay transacciones registradas</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Página de Estadísticas -->
+            <div class="page" id="page-estadisticas">
+                <div class="card">
+                    <h2><i class="fas fa-chart-pie"></i> Estadísticas</h2>
+                    <div id="estadisticas-container">
+                        <div class="empty-state">
+                            <i class="fas fa-chart-pie"></i>
+                            <p>Cargando estadísticas...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-filter"></i> Filtros</h2>
+                    <div class="filters">
+                        <select class="filter-select" onchange="app.filtrarPorMes(this.value)">
+                            <option value="">Todos los meses</option>
+                            <option value="0">Enero</option>
+                            <option value="1">Febrero</option>
+                            <option value="2">Marzo</option>
+                            <option value="3">Abril</option>
+                            <option value="4">Mayo</option>
+                            <option value="5">Junio</option>
+                            <option value="6">Julio</option>
+                            <option value="7">Agosto</option>
+                            <option value="8">Septiembre</option>
+                            <option value="9">Octubre</option>
+                            <option value="10">Noviembre</option>
+                            <option value="11">Diciembre</option>
+                        </select>
+                        
+                        <select class="filter-select" id="filtro-categorias" onchange="app.filtrarPorCategoria(this.value)">
+                            <option value="">Todas las categorías</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Página de Metas -->
+            <div class="page" id="page-metas">
+                <div class="card">
+                    <h2><i class="fas fa-bullseye"></i> Mis Metas</h2>
+                    <div class="empty-state">
+                        <i class="fas fa-target"></i>
+                        <p>Próximamente: Gestión de metas</p>
+                        <p>Establece y sigue tus metas de ahorro</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-lightbulb"></i> Sugerencias</h2>
+                    <div class="suggestions">
+                        <p>💡 Crea un fondo de emergencia</p>
+                        <p>💡 Establece metas realistas</p>
+                        <p>💡 Revisa tus gastos semanalmente</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Página de Configuración -->
+            <div class="page" id="page-config">
+                <div class="card">
+                    <h2><i class="fas fa-cog"></i> Configuración</h2>
+                    <div class="form-group">
+                        <label for="select-moneda">Moneda:</label>
+                        <select id="select-moneda" onchange="app.cambiarMoneda(this.value)">
+                            <option value="S/" selected>Soles (S/)</option>
+                            <option value="$">Dólares ($)</option>
+                            <option value="€">Euros (€)</option>
+                        </select>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="app.mostrarConfig()">
+                        <i class="fas fa-sliders-h"></i> Configuración Avanzada
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navegación inferior -->
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="app.cambiarPagina('resumen')">
+                <i class="fas fa-home"></i>
+                <span>Inicio</span>
+            </div>
+            <div class="nav-item" onclick="app.cambiarPagina('estadisticas')">
+                <i class="fas fa-chart-pie"></i>
+                <span>Estadísticas</span>
+            </div>
+            <div class="nav-item" onclick="app.mostrarModal('ingreso')">
+                <i class="fas fa-plus-circle"></i>
+                <span>Agregar</span>
+            </div>
+            <div class="nav-item" onclick="app.cambiarPagina('metas')">
+                <i class="fas fa-bullseye"></i>
+                <span>Metas</span>
+            </div>
+            <div class="nav-item" onclick="app.cambiarPagina('config')">
+                <i class="fas fa-cog"></i>
+                <span>Ajustes</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Modales -->
+    <div id="modal-transaccion" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Agregar Transacción</h2>
+                <span class="close" onclick="app.cerrarModal()">×</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="monto">Monto:</label>
+                <input type="number" id="monto" step="0.01" min="0" placeholder="0.00" required inputmode="decimal">
+            </div>
+            
+            <div class="form-group">
+                <label for="descripcion">Descripción:</label>
+                <input type="text" id="descripcion" placeholder="¿En qué gastaste?" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="categoria">Categoría:</label>
+                <select id="categoria" required>
+                    <!-- Las categorías se cargarán dinámicamente -->
+                </select>
+            </div>
+            
+            <button class="btn-submit" onclick="app.agregarTransaccion()">
+                <i class="fas fa-check"></i> Guardar
+            </button>
+        </div>
+    </div>
+
+    <div id="modal-config" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> Configuración Avanzada</h2>
+                <span class="close" onclick="app.cerrarModal()">×</span>
+            </div>
+            
+            <h3>Gestionar Categorías</h3>
+            
+            <div class="form-group">
+                <label for="nueva-categoria">Nueva Categoría:</label>
+                <input type="text" id="nueva-categoria" placeholder="Nombre de la categoría">
+                <button class="btn-submit" onclick="app.agregarCategoria()">
+                    <i class="fas fa-plus"></i> Agregar Categoría
+                </button>
+            </div>
+            
+            <div class="categorias-list">
+                <h4>Mis Categorías:</h4>
+                <div id="lista-categorias"></div>
+            </div>
+
+            <h3>🏆 Meta de Ahorro</h3>
+            <div class="form-group">
+                <label for="input-meta-ahorro">Meta mensual:</label>
+                <input type="number" id="input-meta-ahorro" step="0.01" min="0" placeholder="0.00" inputmode="decimal">
+                <button class="btn-submit" onclick="app.guardarMetaAhorro()">
+                    <i class="fas fa-save"></i> Guardar Meta
+                </button>
+            </div>
+
+            <h3>📊 Exportar Datos</h3>
+            <button class="btn-submit" onclick="app.exportarAExcel()">
+                <i class="fas fa-file-excel"></i> Exportar a Excel
+            </button>
+            
+            <button class="btn-submit btn-danger" onclick="app.limpiarDatos()">
+                <i class="fas fa-trash"></i> Limpiar Todos los Datos
+            </button>
+        </div>
+    </div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
